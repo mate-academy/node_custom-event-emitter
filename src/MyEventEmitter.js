@@ -29,14 +29,22 @@ class MyEventEmitter {
   }
 
   off(eventName, listener) {
-    if (!this.events[eventName]) {
+    const listeners = this.events[eventName];
+
+    if (!listeners) {
       return this;
     }
 
-    this.events[eventName] = this.events[eventName].filter(
-      (localListener) =>
-        localListener !== listener && localListener.listener !== listener,
+    const listenerIndex = listeners.findLastIndex(
+      (existingListener) =>
+        existingListener === listener || existingListener.listener === listener,
     );
+
+    if (listenerIndex === -1) {
+      return this;
+    }
+
+    listeners.splice(listenerIndex, 1);
 
     return this;
   }
@@ -84,6 +92,8 @@ class MyEventEmitter {
     } else {
       delete this.events[eventName];
     }
+
+    return this;
   }
 
   listenerCount(eventName) {
