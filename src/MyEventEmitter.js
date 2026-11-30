@@ -21,6 +21,8 @@ class MyEventEmitter {
       listener(...args);
     };
 
+    wrapper.listener = listener;
+
     this.on(eventName, wrapper);
 
     return this;
@@ -32,7 +34,8 @@ class MyEventEmitter {
     }
 
     this.events[eventName] = this.events[eventName].filter(
-      (localListener) => localListener !== listener,
+      (localListener) =>
+        localListener !== listener && localListener.listener !== listener,
     );
 
     return this;
@@ -41,7 +44,7 @@ class MyEventEmitter {
   emit(eventName, ...args) {
     const listeners = this.events[eventName];
 
-    if (!listeners) {
+    if (!listeners?.length) {
       return false;
     }
 
@@ -67,6 +70,8 @@ class MyEventEmitter {
       this.off(eventName, wrapper);
       listener(...args);
     };
+
+    wrapper.listener = listener;
 
     this.prependListener(eventName, wrapper);
 
