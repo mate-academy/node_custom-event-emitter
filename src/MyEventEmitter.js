@@ -5,22 +5,46 @@ class MyEventEmitter {
     this.events = new Map();
   }
 
-  on(eventName, listener) {
+  _addListener(eventName, listener, once, prepend = false) {
     const listeners = this.events.get(eventName) || [];
 
-    listeners.push({ listener, once: false });
+    const entry = { listener, once, fired: false };
+
+    if (prepend) {
+      listeners.unshift(entry);
+    } else {
+      listeners.push(entry);
+    }
+
     this.events.set(eventName, listeners);
 
     return this;
   }
 
+  _removeEntry(eventName, entry) {
+    const listeners = this.events.get(eventName);
+
+    if (!listeners) {
+      return;
+    }
+
+    const index = listeners.indexOf(entry);
+
+    if (index !== -1) {
+      listeners.splice(index, 1);
+    }
+
+    if (listeners.length === 0) {
+      this.events.delete(eventName);
+    }
+  }
+
+  on(eventName, listener) {
+    return this._addListener(eventName, listener, false);
+  }
+
   once(eventName, listener) {
-    const listeners = this.events.get(eventName) || [];
-
-    listeners.push({ listener, once: true });
-    this.events.set(eventName, listeners);
-
-    return this;
+    return this._addListener(eventName, listener, true);
   }
 
   off(eventName, listener) {
@@ -55,30 +79,27 @@ class MyEventEmitter {
     const listenersToCall = [...listeners];
 
     for (const entry of listenersToCall) {
-      entry.listener(...args);
-
       if (entry.once) {
-        this.off(eventName, entry.listener);
+        if (entry.fired) {
+          continue;
+        }
+
+        entry.fired = true;
+        this._removeEntry(eventName, entry);
       }
+
+      entry.listener(...args);
     }
+
+    return true;
   }
 
   prependListener(eventName, listener) {
-    const listeners = this.events.get(eventName) || [];
-
-    listeners.unshift({ listener, once: false });
-    this.events.set(eventName, listeners);
-
-    return this;
+    return this._addListener(eventName, listener, false, true);
   }
 
   prependOnceListener(eventName, listener) {
-    const listeners = this.events.get(eventName) || [];
-
-    listeners.unshift({ listener, once: true });
-    this.events.set(eventName, listeners);
-
-    return this;
+    return this._addListener(eventName, listener, true, true);
   }
 
   removeAllListeners(eventName) {
