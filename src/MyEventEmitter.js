@@ -2,7 +2,7 @@
 
 class MyEventEmitter {
   constructor() {
-    this.events = {};
+    this.events = Object.create(null);
   }
 
   on(eventName, listener) {
@@ -86,7 +86,7 @@ class MyEventEmitter {
 
   removeAllListeners(eventName) {
     if (eventName === undefined) {
-      this.events = {};
+      this.events = Object.create(null);
     } else {
       delete this.events[eventName];
     }
