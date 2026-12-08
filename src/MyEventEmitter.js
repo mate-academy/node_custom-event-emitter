@@ -16,10 +16,20 @@ class MyEventEmitter {
   }
 
   once(eventName, listener) {
+    let fired = false;
+
     const wrapper = (...args) => {
+      if (fired) {
+        return;
+      }
+
+      fired = true;
+
       this.off(eventName, wrapper);
-      listener(...args);
+      listener.call(this, ...args);
     };
+
+    wrapper.listener = listener;
 
     this.on(eventName, wrapper);
 
@@ -33,10 +43,16 @@ class MyEventEmitter {
       return this;
     }
 
-    const index = listeners.lastIndexOf(listener);
+    const index = listeners.findLastIndex(
+      (fn) => fn === listener || fn.listener === listener,
+    );
 
     if (index !== -1) {
       listeners.splice(index, 1);
+
+      if (listeners.length === 0) {
+        this.events.delete(eventName);
+      }
     }
 
     return this;
@@ -48,7 +64,8 @@ class MyEventEmitter {
     if (!listeners || listeners.length === 0) {
       return false;
     }
-    [...listeners].forEach((listener) => listener(...args));
+
+    [...listeners].forEach((listener) => listener.call(this, ...args));
 
     return true;
   }
@@ -64,10 +81,20 @@ class MyEventEmitter {
   }
 
   prependOnceListener(eventName, listener) {
+    let fired = false;
+
     const wrapper = (...args) => {
+      if (fired) {
+        return;
+      }
+
+      fired = true;
+
       this.off(eventName, wrapper);
-      listener(...args);
+      listener.call(this, ...args);
     };
+
+    wrapper.listener = listener;
 
     this.prependListener(eventName, wrapper);
 
