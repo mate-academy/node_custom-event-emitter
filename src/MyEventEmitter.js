@@ -2,7 +2,7 @@
 
 class MyEventEmitter {
   constructor() {
-    this.events = {};
+    this.events = new Map();
   }
 
   addListener(eventName, listener, { once = false, prepend = false } = {}) {
@@ -10,16 +10,17 @@ class MyEventEmitter {
       throw new TypeError('The "listener" argument must be a function');
     }
 
-    if (!this.events[eventName]) {
-      this.events[eventName] = [];
+    if (!this.events.has(eventName)) {
+      this.events.set(eventName, []);
     }
 
-    const entry = { listener, once };
+    const listeners = this.events.get(eventName);
+    const entry = { listener, once, fired: false };
 
     if (prepend) {
-      this.events[eventName].unshift(entry);
+      listeners.unshift(entry);
     } else {
-      this.events[eventName].push(entry);
+      listeners.push(entry);
     }
 
     return this;
@@ -34,7 +35,7 @@ class MyEventEmitter {
   }
 
   off(eventName, listener) {
-    const listeners = this.events[eventName];
+    const listeners = this.events.get(eventName);
 
     if (!listeners) {
       return this;
@@ -48,14 +49,32 @@ class MyEventEmitter {
     }
 
     if (listeners.length === 0) {
-      delete this.events[eventName];
+      this.events.delete(eventName);
     }
 
     return this;
   }
 
+  removeEntry(eventName, entry) {
+    const listeners = this.events.get(eventName);
+
+    if (!listeners) {
+      return;
+    }
+
+    const index = listeners.indexOf(entry);
+
+    if (index !== -1) {
+      listeners.splice(index, 1);
+    }
+
+    if (listeners.length === 0) {
+      this.events.delete(eventName);
+    }
+  }
+
   emit(eventName, ...args) {
-    const listeners = this.events[eventName];
+    const listeners = this.events.get(eventName);
 
     if (!listeners || listeners.length === 0) {
       return false;
@@ -65,19 +84,12 @@ class MyEventEmitter {
 
     for (const entry of snapshot) {
       if (entry.once) {
-        const index = this.events[eventName]
-          ? this.events[eventName].indexOf(entry)
-          : -1;
-
-        if (index === -1) {
+        if (entry.fired) {
           continue;
         }
 
-        this.events[eventName].splice(index, 1);
-
-        if (this.events[eventName].length === 0) {
-          delete this.events[eventName];
-        }
+        entry.fired = true;
+        this.removeEntry(eventName, entry);
       }
 
       entry.listener.apply(this, args);
@@ -96,15 +108,16 @@ class MyEventEmitter {
 
   removeAllListeners(eventName) {
     if (eventName === undefined) {
-      this.events = {};
+      this.events.clear();
     } else {
-      delete this.events[eventName];
+      this.events.delete(eventName);
     }
 
     return this;
   }
+
   listenerCount(eventName) {
-    const listeners = this.events[eventName];
+    const listeners = this.events.get(eventName);
 
     return listeners ? listeners.length : 0;
   }
